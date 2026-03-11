@@ -1,7 +1,6 @@
 from flask import Blueprint, jsonify, request
-
-from app import db
-from app.auth import check_password, create_token, hash_password, login_required
+from app import db, limiter
+from app.auth import check_password, create_token, hash_password, login_required, validate_email
 from app.models import Role, TokenBlocklist, User
 
 auth_bp = Blueprint("auth", __name__)
@@ -21,6 +20,9 @@ def register():
 
     if len(data["password"]) < 6:
         return jsonify({"error": "Password must be at least 6 characters"}), 400
+
+    if not validate_email(data["email"]):
+        return jsonify({"error": "Invalid email format"}), 400
 
     if User.query.filter_by(email=data["email"]).first():
         return jsonify({"error": "Email already registered"}), 409
@@ -45,6 +47,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["POST"])
+@limiter.limit("5 per minute")
 def login():
     data = request.get_json(silent=True) or {}
     email = data.get("email", "")
@@ -71,3 +74,4 @@ def logout():
     db.session.add(TokenBlocklist(jti=jti))
     db.session.commit()
     return jsonify({"message": "Logged out"}), 200
+

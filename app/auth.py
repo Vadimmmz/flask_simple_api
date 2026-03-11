@@ -6,11 +6,10 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-
+import re
 import bcrypt
 import jwt
 from flask import current_app, jsonify, request
-
 from app import db
 from app.models import Permission, Resource, TokenBlocklist, User
 
@@ -23,6 +22,15 @@ def hash_password(password: str) -> str:
 
 def check_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
+
+
+# --------------- validation helpers ---------------
+
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+
+
+def validate_email(email: str) -> bool:
+    return bool(EMAIL_REGEX.match(email))
 
 
 # --------------- JWT helpers ---------------
@@ -116,3 +124,4 @@ def permission_required(resource_name: str, action: str):
         return wrapper
 
     return decorator
+

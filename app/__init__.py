@@ -1,7 +1,10 @@
 from flask import Flask, jsonify
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
+limiter = Limiter(key_func=get_remote_address, default_limits=["200 per day"])
 
 
 def create_app():
@@ -9,6 +12,7 @@ def create_app():
     app.config.from_object("config.Config")
 
     db.init_app(app)
+    limiter.init_app(app)
 
     from app.routes.auth_routes import auth_bp
     from app.routes.user_routes import user_bp
@@ -44,3 +48,4 @@ def create_app():
         db.create_all()
 
     return app
+
